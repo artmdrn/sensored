@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{
+    --wall:#2b3631; --wall-deep:#222c28; --peach:#ffd2a6; --peach-ink:#3a3027;
+    --red:#ff2a25; --mono:#cdd6cf; --mono-dim:#7e8a82; --hair:#3c4a44;
+    --type:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --disp:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{ width:300px; font-family:var(--type); color:var(--mono);
+    background:radial-gradient(120% 90% at 50% 16%,var(--wall) 0%,var(--wall-deep) 70%,#161d1a 100%);
+    padding:16px 16px 12px; }
+  .kicker{ font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--mono-dim);margin-bottom:8px;text-align:center; }
+  .word{ font-family:var(--disp);font-weight:800;letter-spacing:-.04em;font-size:34px;line-height:.9;
+    background:var(--peach);color:var(--peach-ink);padding:.10em .2em .16em;border-radius:.16em;
+    display:inline-block;white-space:nowrap; }
+  .word .dot{ color:var(--peach-ink);opacity:.4; }
+  .word .red{ color:var(--red);animation:breathe 2.1s ease-in-out infinite; }
+  @keyframes breathe{ 0%,100%{opacity:.42} 50%{opacity:1} }
+  .head{ text-align:center;margin-bottom:12px; }
+  .lede{ font-size:11px;line-height:1.55;color:var(--mono-dim);text-align:center;margin-bottom:14px; }
+  .lede b{ color:var(--mono);font-weight:600; }
+  .organs{ display:flex;gap:8px;margin-bottom:12px; }
+  .organ{ flex:1;appearance:none;border:1px solid var(--hair);background:transparent;color:var(--mono);
+    font:inherit;font-size:11.5px;padding:9px 8px;border-radius:2px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:7px;transition:border-color .2s,color .2s; }
+  .organ:hover{ border-color:var(--peach); }
+  .organ:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+  .organ .led{ width:7px;height:7px;border-radius:50%;background:var(--hair);transition:background .2s,box-shadow .2s; }
+  .organ.live{ border-color:var(--red);color:#fff; }
+  .organ.live .led{ background:var(--red);box-shadow:0 0 0 2px rgba(255,42,37,.25),0 0 9px 1px var(--red); }
+  #toggle{ width:100%;appearance:none;cursor:pointer;font:inherit;font-size:12px;letter-spacing:.05em;font-weight:700;
+    color:var(--peach-ink);background:var(--peach);border:none;padding:11px;border-radius:3px;transition:opacity .2s; }
+  #toggle.off{ background:transparent;color:var(--mono-dim);border:1px solid var(--hair);font-weight:600; }
+  #toggle:focus-visible{ outline:2px solid var(--peach);outline-offset:3px; }
+  .vitals{ display:flex;align-items:center;gap:8px;margin-top:12px;font-size:10px;letter-spacing:.05em;color:var(--mono-dim); }
+  #meter{ flex:1;height:3px;border-radius:2px;background:var(--hair);overflow:hidden; }
+  #meterFill{ height:100%;width:100%;background:var(--red);transform-origin:left;transform:scaleX(1); }
+  #pct{ font-variant-numeric:tabular-nums;min-width:30px;text-align:right; }
+  .note{ font-size:10px;line-height:1.5;color:var(--mono-dim);text-align:center;margin-top:6px;min-height:14px; }
+  .confess{ margin-top:12px;padding-top:10px;border-top:1px solid var(--hair);
+    font-size:9.5px;line-height:1.5;letter-spacing:.02em;color:var(--mono-dim);text-align:center; }
+  .confess b{ color:var(--mono);font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="kicker">browser extension · the web piece, on your real tabs</div>
+  <div class="head"><span class="word"><span>senso</span><span class="dot">·</span><span class="red">red</span></span></div>
+
+  <p class="lede">
+    Your live tabs stay clear only while your body keeps them lit. Go still and they dissolve;
+    <b>move or make a sound</b> and they surge back. Watched <b>out loud</b>, only for the instant
+    you're in.
+  </p>
+
+  <div class="organs">
+    <button class="organ" id="org-mic"><span class="led"></span>sound</button>
+    <button class="organ" id="org-cam"><span class="led"></span>motion</button>
+  </div>
+
+  <button id="toggle" class="off">grant a sense, then begin</button>
+
+  <div class="vitals"><span>alive</span><span id="meter"><span id="meterFill"></span></span><span id="pct">100%</span></div>
+  <p class="note" id="note"></p>
+
+  <p class="confess">
+    nothing is recorded, stored, or sent — <b>it senses you and forgets</b>.
+    every signal is read and dropped the same frame.
+  </p>
+
+  <script src="popup.js"></script>
+</body>
+</html>

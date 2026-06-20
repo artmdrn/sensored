@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>senso·red — keep it lit</title>
+
+<!-- ── The thesis is enforced, not just promised. ──
+     connect-src 'none' forbids this document every network egress channel there is:
+     fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon. No sensor value can
+     leave, because the browser will not let it. This line is part of the artwork —
+     read it. It is the difference between "we don't" and "we can't". -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self';
+               script-src 'self' 'unsafe-inline';
+               style-src 'self' 'unsafe-inline';
+               img-src 'self' data:;
+               media-src 'self' blob:;
+               connect-src 'none';
+               frame-src http: https:;
+               base-uri 'none';
+               form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+
+<style>
+  /* ── palette lifted from the slide, not invented ──
+     wall-green of the converted factory · her soft peach redaction · standby-LED red */
+  :root{
+    --wall:#2b3631;
+    --wall-deep:#222c28;
+    --peach:#ffd2a6;        /* her box. friendly. that is the point. */
+    --peach-ink:#3a3027;    /* the grey-ink the slide used inside the box */
+    --red:#ff2a25;          /* recording light. the thing the word predicted. */
+    --mono:#cdd6cf;
+    --mono-dim:#7e8a82;
+    --hair:#3c4a44;
+    --disp:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    --type:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}   /* the attribute must beat the display rules below */
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(120% 90% at 50% 36%, var(--wall) 0%, var(--wall-deep) 70%, #161d1a 100%);
+    color:var(--mono);
+    font-family:var(--type);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ── the breathing word — the artifact, the constant, the last ember ── */
+  .word{
+    font-family:var(--disp);
+    font-weight:800;letter-spacing:-.04em;line-height:.9;
+    user-select:none;display:inline-block;white-space:nowrap;
+    background:var(--peach);color:var(--peach-ink);
+    padding:.10em .22em .16em;border-radius:.16em;
+    box-shadow:0 1px 0 rgba(0,0,0,.18), 0 18px 60px -28px rgba(0,0,0,.7);
+  }
+  .word .dot{ color:var(--peach-ink); opacity:.4; }
+  /* "red" is the only thing that breathes — standby-LED pulse, the rhythm of every
+     recording light watching a dark room while you sleep */
+  .word .red{ color:var(--red); animation:breathe 2.1s ease-in-out infinite; }
+  @keyframes breathe{ 0%,100%{opacity:.42} 50%{opacity:1} }
+
+  /* ════ screens ════ */
+  .screen{
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:max(24px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));
+    text-align:center;
+  }
+  .screen[hidden]{display:none}
+
+  /* ── 1 · THRESHOLD ── */
+  #threshold{ gap:0; overflow-y:auto; }
+  #threshold .word{ font-size:clamp(54px,15vw,150px); }
+  .kicker{
+    margin-bottom:22px;
+    font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--mono-dim);
+  }
+  .lede{
+    margin-top:30px;max-width:40ch;
+    font-size:13px;line-height:1.7;color:var(--mono-dim);letter-spacing:.02em;
+  }
+  .lede b{color:var(--mono);font-weight:600}
+  /* the thesis: watched openly, in the moment — surveillance's terms struck out */
+  .thesis{
+    margin-top:18px;max-width:40ch;
+    font-size:13.5px;line-height:1.65;color:var(--mono);letter-spacing:.01em;
+  }
+  .thesis b{ color:var(--peach);font-weight:700; }
+  .thesis .strike{ color:var(--mono-dim);text-decoration:line-through;text-decoration-color:var(--red); }
+  .safety{
+    margin-top:16px;max-width:44ch;
+    font-size:12px;line-height:1.7;color:var(--mono-dim);letter-spacing:.02em;
+  }
+  .safety .flinch{color:var(--peach);font-style:normal}
+
+  #organs{ margin-top:26px; display:flex;flex-wrap:wrap;gap:10px;justify-content:center; }
+  .organ{
+    appearance:none;border:1px solid var(--hair);background:transparent;color:var(--mono);
+    font:inherit;font-size:12.5px;padding:9px 14px;border-radius:2px;cursor:pointer;
+    display:flex;align-items:center;gap:9px;letter-spacing:.01em;
+    transition:border-color .25s,color .25s,background .25s;
+  }
+  .organ:hover:not([disabled]){ border-color:var(--peach); }
+  .organ:focus-visible{ outline:2px solid var(--peach); outline-offset:2px; }
+  .organ[disabled]{ color:var(--mono-dim); cursor:not-allowed; opacity:.5; }
+  .organ .led{ width:7px;height:7px;border-radius:50%;background:var(--hair);flex:none;
+    transition:background .2s,box-shadow .2s; }
+  .organ.live{ border-color:var(--red);color:#fff; }
+  .organ.live .led{ background:var(--red);
+    box-shadow:0 0 0 2px rgba(255,42,37,.25),0 0 10px 1px var(--red); }
+  .organ .name{font-weight:600}
+  .organ .lvl{ color:var(--mono-dim);font-size:11px;min-width:24px;text-align:right;font-variant-numeric:tabular-nums; }
+  .organ.live .lvl{ color:var(--red); }
+
+  /* difficulty — three buttons; the chosen one lights, hard wears the standby-red */
+  #modes{ margin-top:20px; display:flex; gap:8px; justify-content:center; }
+  .mode{ appearance:none;border:1px solid var(--hair);background:transparent;color:var(--mono-dim);
+    font:inherit;font-size:12px;letter-spacing:.04em;padding:8px 18px;border-radius:2px;cursor:pointer;
+    transition:border-color .2s,color .2s,background .2s; }
+  .mode:hover{ border-color:var(--peach);color:var(--mono); }
+  .mode:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+  .mode.is-on{ border-color:var(--peach);background:var(--peach);color:var(--peach-ink);font-weight:700; }
+  .mode.is-on[data-mode="hard"]{ border-color:var(--red);background:var(--red);color:#fff; }
+  #modeBlurb{ margin-top:10px;max-width:42ch;font-size:11px;line-height:1.5;
+    color:var(--mono-dim);letter-spacing:.02em; }
+  #modeBlurb b{ color:var(--mono); }
+
+  #note{ margin-top:14px;min-height:16px;max-width:48ch;
+    font-size:11.5px;color:var(--mono-dim);letter-spacing:.02em;line-height:1.6; }
+  #note .deny{color:var(--red)}
+
+  #begin{
+    appearance:none;margin-top:26px;cursor:pointer;font:inherit;font-size:13px;letter-spacing:.06em;
+    color:var(--peach-ink);background:var(--peach);border:none;
+    padding:13px 30px;border-radius:3px;font-weight:700;
+    transition:opacity .25s,transform .1s;
+  }
+  #begin[disabled]{ opacity:.32;cursor:not-allowed;
+    background:transparent;color:var(--mono-dim);border:1px solid var(--hair); }
+  #begin:not([disabled]):active{ transform:translateY(1px); }
+  #begin:focus-visible{ outline:2px solid var(--peach);outline-offset:3px; }
+
+  /* ── 2 · THE EXPERIENCE ── */
+  #experience{ padding:0; }
+
+  /* content stack that decays. opacity + blur + desaturation written by the engine. */
+  #living{
+    position:absolute;inset:0;z-index:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:34px;padding:64px 22px;
+    will-change:opacity,filter,transform;
+  }
+  #living.framed{ padding:0;gap:0; }
+  #verse{ max-width:30ch;
+    font-family:var(--disp);font-weight:600;letter-spacing:-.01em;
+    font-size:clamp(20px,5.4vw,30px);line-height:1.32;color:#eef3ee; }
+  #verse .push{ color:var(--peach); }
+  #verse .small{
+    display:block;margin-top:18px;
+    font-family:var(--type);font-weight:400;font-size:13px;letter-spacing:.02em;
+    color:var(--mono-dim);line-height:1.6; }
+  #ember{ font-size:clamp(40px,11vw,92px); }
+
+  /* the framed web, when summoned — display only, never read */
+  #frameWrap{ position:absolute;inset:0;border:0;display:none; }
+  #frameWrap.on{ display:block; }
+  #webframe{ width:100%;height:100%;border:0;background:#0c100e; }
+
+  /* the black veil that swallows the page as life ebbs. driven 0..~0.9 by the engine.
+     the word lives ABOVE it, so it keeps a faint warmth at the floor. */
+  #veil{ position:absolute;inset:0;z-index:2;background:#10150f;opacity:0;pointer-events:none; }
+
+  /* peripheral, not a HUD: a thin life meter + mono readout, low-corner */
+  #vitals{ position:fixed;left:max(14px,env(safe-area-inset-left));z-index:4;
+    bottom:max(48px,calc(env(safe-area-inset-bottom) + 40px));
+    display:flex;align-items:center;gap:9px;
+    font-size:11px;letter-spacing:.06em;color:var(--mono-dim);pointer-events:none; }
+  #meter{ width:54px;height:3px;border-radius:2px;background:var(--hair);overflow:hidden; }
+  #meterFill{ height:100%;width:100%;background:var(--red);transform-origin:left;transition:none; }
+  #pct{ font-variant-numeric:tabular-nums;min-width:30px; }
+  #vitals #modeTag{ color:var(--mono); } #vitals .vdot{ opacity:.5; }
+
+  /* quiet controls, top-corner, peripheral */
+  #ctl{ position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+    z-index:5;display:flex;gap:8px; }
+  .chip{
+    appearance:none;font:inherit;font-size:10.5px;letter-spacing:.05em;cursor:pointer;
+    color:var(--mono-dim);background:rgba(16,21,15,.5);border:1px solid var(--hair);
+    padding:6px 10px;border-radius:2px;transition:color .2s,border-color .2s; }
+  .chip:hover{ color:var(--mono);border-color:var(--mono-dim); }
+  .chip:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+
+  /* the address bar for framing the web — secondary, summoned */
+  #framer{ position:fixed;left:0;right:0;top:0;z-index:6;
+    display:none;gap:8px 10px;align-items:center;justify-content:center;flex-wrap:wrap;
+    padding:max(10px,env(safe-area-inset-top)) 12px 12px;
+    background:linear-gradient(180deg,rgba(16,21,15,.97),rgba(16,21,15,.78) 70%,rgba(16,21,15,0)); }
+  #framer.on{ display:flex; }
+  #framerNote{ flex-basis:100%;max-width:440px;text-align:center;
+    font-size:10.5px;line-height:1.5;letter-spacing:.02em;color:var(--mono-dim); }
+  #frameSuggest{ flex-basis:100%;
+    display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center; }
+  #frameSuggest .sgl{ font-size:10.5px;letter-spacing:.03em;color:var(--mono-dim);margin-right:2px; }
+  #frameSuggest .sg{ appearance:none;font:inherit;font-size:11px;letter-spacing:.01em;cursor:pointer;
+    color:var(--mono);background:rgba(0,0,0,.28);border:1px solid var(--hair);border-radius:2px;padding:5px 9px;
+    transition:border-color .2s,color .2s; }
+  #frameSuggest .sg:hover{ border-color:var(--peach);color:#fff; }
+  #frameSuggest .sg:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+  #url{ flex:1;max-width:440px;font:inherit;font-size:12.5px;color:var(--mono);
+    background:rgba(0,0,0,.35);border:1px solid var(--hair);border-radius:2px;padding:9px 11px; }
+  #url:focus{ outline:none;border-color:var(--peach); }
+  #framer button{ appearance:none;font:inherit;font-size:12px;cursor:pointer;
+    color:var(--peach-ink);background:var(--peach);border:none;padding:9px 14px;border-radius:2px;font-weight:600; }
+  #framer button.ghost{ color:var(--mono-dim);background:transparent;border:1px solid var(--hair); }
+  #framer button:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+  #frameMsg{ position:absolute;inset:0;z-index:3;display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:40px 26px;
+    background:radial-gradient(120% 90% at 50% 40%,var(--wall) 0%,#161d1a 100%); }
+  #frameMsg.on{ display:flex; }
+  #frameMsg p{ max-width:34ch;font-size:14px;line-height:1.6;color:var(--mono); }
+  #frameMsg .sys{ font-size:11.5px;color:var(--mono-dim);letter-spacing:.03em; }
+
+  /* always-present exit while framing — peripheral, in-voice, above the confession */
+  #frameBar{ position:fixed;left:0;right:0;z-index:6;
+    bottom:max(40px,calc(env(safe-area-inset-bottom) + 32px));
+    display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;
+    padding:8px 14px;font-size:11px;letter-spacing:.03em;color:var(--mono-dim); }
+  #frameBar #frameBarHost{ color:var(--mono);font-variant-numeric:tabular-nums; }
+  #frameBar button{ appearance:none;font:inherit;font-size:11px;letter-spacing:.03em;cursor:pointer;
+    color:var(--peach);background:rgba(16,21,15,.6);border:1px solid var(--hair);border-radius:2px;padding:6px 11px; }
+  #frameBar button:hover{ border-color:var(--peach); }
+  #frameBar button:focus-visible{ outline:2px solid var(--peach);outline-offset:2px; }
+
+  /* ── the confession: mono, because it has to read as TRUE. persistent. ── */
+  #confess{ position:fixed;left:0;right:0;bottom:0;z-index:5;
+    padding:11px 16px max(11px,env(safe-area-inset-bottom));
+    border-top:1px solid var(--hair);
+    background:linear-gradient(0deg,rgba(16,21,15,.94),rgba(16,21,15,0));
+    text-align:center;font-size:10.5px;letter-spacing:.03em;color:var(--mono-dim); }
+  #confess b{color:var(--mono);font-weight:600}
+  #confess a{color:var(--peach);text-decoration:none;border-bottom:1px solid var(--hair)}
+  #confess a:hover{border-color:var(--peach)}
+
+  /* reduced-motion: the breath stills, no blur, no jitter. the fade survives — that is
+     the metaphor, and it never moved anything to make you queasy. */
+  @media (prefers-reduced-motion:reduce){
+    .word .red{ animation:none;opacity:1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════ 1 · THRESHOLD — the ask ════════ -->
+<main id="threshold" class="screen" aria-label="senso red — grant your senses to begin">
+  <p class="kicker">a living demo · the browser extension, previewed</p>
+  <div class="word"><span>senso</span><span class="dot">·</span><span class="red">red</span></div>
+
+  <p class="lede">
+    This page stays lit only while your body keeps it lit. Go still and the light ebbs.
+    <b>Move, speak, shake the device</b> — and it surges back, bright. The exertion is the piece:
+    a screen you have to keep breathing on, like a candle in a draught.
+  </p>
+
+  <p class="thesis">
+    Everywhere else, you're watched in <span class="strike">secret</span> and kept <span class="strike">forever</span>.
+    Here you're watched <b>out loud</b> — and only for the instant you're in.
+    The seeing dies with the moment it's in.
+  </p>
+
+  <p class="safety">
+    This is a demo. The real thing is a browser extension that does this to every tab you open —
+    dimming whatever you stop feeding. Either way: nothing is recorded, stored, or sent; every
+    signal is read and dropped the same frame, and the page above forbids itself any network at all.
+    <span class="flinch">And the flinch you feel handing over a microphone? That hesitation is part of the work too.</span>
+  </p>
+
+  <div id="organs">
+    <button class="organ" id="org-mic"   data-sense="mic"><span class="led"></span><span class="name">sound</span><span class="lvl"></span></button>
+    <button class="organ" id="org-cam"   data-sense="cam"><span class="led"></span><span class="name">motion</span><span class="lvl"></span></button>
+    <button class="organ" id="org-tilt"  data-sense="tilt"><span class="led"></span><span class="name">tilt</span><span class="lvl"></span></button>
+  </div>
+
+  <div id="modes" role="group" aria-label="how hard to keep it lit">
+    <button class="mode" data-mode="easy">easy</button>
+    <button class="mode is-on" data-mode="normal" aria-pressed="true">normal</button>
+    <button class="mode" data-mode="hard">hard</button>
+  </div>
+  <p id="modeBlurb">a real candle · keep moving, keep talking, or it slips away in ~15s</p>
+
+  <p id="note"></p>
+
+  <button id="begin" disabled>grant one sense to begin</button>
+</main>
+
+<!-- ════════ 2 · THE EXPERIENCE — keep it lit ════════ -->
+<section id="experience" class="screen" hidden aria-label="keep the page lit">
+  <div id="living">
+    <p id="verse">
+      Keep me lit.<br>
+      This light runs on you — on breath, on noise,
+      on the <span class="push">refusal to sit still</span>.
+      <span class="small">
+        Lean back, go quiet, watch it ebb. Then move. Make a sound. Shake the room awake.<br>
+        Prove you're alive — not to me, to the air around you.
+      </span>
+    </p>
+    <div class="word" id="ember"><span>senso</span><span class="dot">·</span><span class="red">red</span></div>
+  </div>
+
+  <div id="frameWrap" aria-hidden="true">
+    <iframe id="webframe" title="framed page (display only — never read)" referrerpolicy="no-referrer"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+  </div>
+
+  <div id="veil"></div>
+
+  <div id="frameMsg" role="status">
+    <p id="frameMsgTxt">This site refuses to be framed. Most of the living web does — the extension wouldn't ask, it lives inside the page. For now, keep breathing on ours.</p>
+    <span class="sys">— returning you to the candle —</span>
+  </div>
+</section>
+
+<!-- always-present in-voice exit while a frame is up. detection of a refused frame is
+     unreliable cross-origin, so the user is never left stranded on a blank box. -->
+<div id="frameBar" hidden>
+  <span id="frameBarHost"></span>
+  <button id="frameLeave">blank or stuck? → back to the candle</button>
+</div>
+
+<!-- peripheral chrome (only meaningful during the experience) -->
+<div id="ctl" hidden>
+  <button class="chip" id="frameToggle" aria-pressed="false">preview on a real site</button>
+</div>
+
+<div id="framer">
+  <span id="framerNote">what the extension would do to a live tab — most sites refuse the frame, which is the wall the extension skips</span>
+  <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+         placeholder="https://…">
+  <button id="frameGo">preview</button>
+  <button id="frameClose" class="ghost">close</button>
+  <div id="frameSuggest">
+    <span class="sgl">ones that allow it:</span>
+    <button class="sg" data-url="https://en.wikipedia.org/wiki/Pale_Blue_Dot">Wikipedia</button>
+    <button class="sg" data-url="https://archive.org">Internet Archive</button>
+    <button class="sg" data-url="https://xkcd.com">xkcd</button>
+    <button class="sg" data-url="https://pointerpointer.com">Pointer Pointer</button>
+    <button class="sg" data-url="https://www.gutenberg.org">Project Gutenberg</button>
+    <button class="sg" data-url="https://theuselessweb.com">The Useless Web</button>
+  </div>
+</div>
+
+<div id="vitals" hidden aria-hidden="true">
+  <span id="modeTag">normal</span><span class="vdot">·</span><span>alive</span><span id="meter"><span id="meterFill"></span></span><span id="pct">100%</span>
+</div>
+
+<div id="confess">
+  nothing here is recorded, stored, or sent — <b>it senses you and forgets</b>.
+  &nbsp;<a href="#" id="src">view source</a> to verify.
+</div>
+
+<script>
+"use strict";
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v,lo,hi) => v<lo?lo:v>hi?hi:v;
+
+  /* live magnitudes per sense, 0..1. summed, they ARE the life-input. nothing else is kept.
+     `sense` is overwritten every frame, never accumulated. */
+  const sense  = { mic:0, cam:0, shake:0 };
+  const active = { mic:false, cam:false, tilt:false };
+
+  /* ╭───────────────────────────────────────────────────────────────────────────╮
+     │  LIFE ENGINE — self-contained. Knows nothing of these particular sensors or │
+     │  this DOM beyond two injected functions: a source() that returns summed     │
+     │  sensory energy, and an onRender() that paints `life` onto a surface. Lift   │
+     │  it whole into a browser-extension content-script to fade a real tab.       │
+     │                                                                             │
+     │  One rAF loop owns everything: decay, input-summing, the eased visual write.│
+     ╰───────────────────────────────────────────────────────────────────────────╯ */
+  const LifeEngine = (() => {
+    let life = 1, vlife = 1, raf = 0, last = 0;
+    let energyOf = () => 0, render = () => {};
+    const cfg = {
+      decayPerSec: 0.063,  // passive stillness → near-dark in ~15s (1 → ~0.05)
+      riseGain:    2.6,    // deliberate sound/motion/shake pegs to 1 and holds
+      smooth:      9       // eased visual life; never snaps frame-to-frame
+    };
+    function tick(now){
+      const dt = Math.min(0.05, (now - last)/1000) || 0; last = now;
+      const energy = energyOf();                                   // 0..~3 summed
+      life  = clamp(life + (energy*cfg.riseGain - cfg.decayPerSec)*dt, 0, 1);
+      vlife += (life - vlife) * Math.min(1, dt*cfg.smooth);        // smoothed for the eye
+      render(vlife, life, energy);
+      raf = requestAnimationFrame(tick);
+    }
+    return {
+      source(fn){ energyOf = fn; },
+      onRender(fn){ render = fn; },
+      configure(o){ Object.assign(cfg, o); },      // difficulty rewrites decay/rise/smooth
+      start(){ if(raf) return; life = vlife = 1; last = performance.now(); raf = requestAnimationFrame(tick); },
+      stop(){ if(raf) cancelAnimationFrame(raf); raf = 0; },
+      get life(){ return life; }
+    };
+  })();
+
+  /* ── difficulty: how hard the body has to work to keep the page lit. ──
+     chosen on the threshold; rewrites the engine's decay/rise and the input deadzones.
+     hard = a flame in a gale — normal talking won't even register; you must shout AND move,
+     and the instant you let up it's gone in seconds. */
+  const MODES = {
+    easy:   { decayPerSec:0.035, riseGain:3.4, smooth:9,  dz:{mic:0.12,cam:0.06,shake:0.04},
+              tag:"easy",   blurb:"a gentle draught · a breath or a word now and then keeps it lit" },
+    normal: { decayPerSec:0.063, riseGain:2.6, smooth:9,  dz:{mic:0.18,cam:0.09,shake:0.06},
+              tag:"normal", blurb:"a real candle · keep moving, keep talking, or it slips away in ~15s" },
+    hard:   { decayPerSec:0.17,  riseGain:1.6, smooth:11, dz:{mic:0.34,cam:0.18,shake:0.12},
+              tag:"hard",   blurb:"a flame in a gale · shout AND move without rest — and it still fights you" }
+  };
+  let chosenMode = "normal";
+  const dzv = Object.assign({}, MODES.normal.dz);   // live deadzones, rewritten on Begin
+
+  /* energy = the three organs, summed — but each through a deadzone first, so ambient noise
+     (room tone, webcam sensor jitter, micro-tremor) reads as nothing and only DELIBERATE
+     exertion feeds life. without this the slightest background hum kept the page lit forever.
+     shake is impulse-like, so it also fades unless fresh motion keeps feeding it. */
+  const deadzone = (v,t) => v>t ? (v-t)/(1-t) : 0;
+  LifeEngine.source(() => {
+    const e = deadzone(clamp(sense.mic,0,1),   dzv.mic)    // quiet room → 0; a word or a shout → real
+            + deadzone(clamp(sense.cam,0,1),   dzv.cam)    // static frame → 0; you moving → real
+            + deadzone(clamp(sense.shake,0,1), dzv.shake); // resting hand → 0; a jolt → real
+    sense.shake *= 0.80;
+    return e;
+  });
+
+  /* ── the paint: vlife → opacity + blur + desaturation + a black veil. ──
+     at vlife=1 the page is sharp and bright; as it falls it doesn't merely dim, it
+     dissolves — loses focus the way a thing fades from attention. */
+  const living   = document.getElementById("living");
+  const veil     = document.getElementById("veil");
+  const ember    = document.getElementById("ember");
+  const meterFill= document.getElementById("meterFill");
+  const pct      = document.getElementById("pct");
+  let phase = 0;
+  const frameWrapEl = document.getElementById("frameWrap");
+  LifeEngine.onRender((v, life, energy) => {
+    // the decay paints whichever surface is live: the piece's own content, or a framed site.
+    const framing = frameWrapEl.classList.contains("on");
+    const surface = framing ? frameWrapEl : living;
+    surface.style.opacity = clamp(v, 0, 1).toFixed(3);
+    if(reduce){
+      surface.style.filter = `brightness(${(0.45 + v*0.55).toFixed(3)})`;
+      living.style.transform = "none";
+      ember.style.transform  = "none";
+    }else{
+      const blur = ((1 - v) * 7).toFixed(2);
+      const sat  = (0.25 + v*0.75).toFixed(3);
+      const bri  = (0.45 + v*0.55).toFixed(3);
+      surface.style.filter = `blur(${blur}px) saturate(${sat}) brightness(${bri})`;
+      // a faint shudder when the senses are loud — vitality, not decoration (own content only)
+      phase += 0.6;
+      const amp = clamp(energy,0,1) * 9;
+      const jx = (Math.sin(phase*1.7) + Math.sin(phase*4.3)*.5) * amp;
+      const jy = (Math.cos(phase*2.1) + Math.cos(phase*3.7)*.5) * amp;
+      living.style.transform = framing ? "none" : `translate(${jx.toFixed(2)}px,${jy.toFixed(2)}px)`;
+      ember.style.transform  = `scale(${(1 + clamp(energy,0,1)*0.03).toFixed(3)})`;
+    }
+    // the veil swallows the field; the word floats above it → faint warm ghost at the floor
+    veil.style.opacity = ((1 - v) * 0.9).toFixed(3);
+    // the ember never fully dies — its own floor, the last thing to revive toward
+    ember.style.opacity = (0.12 + Math.pow(v,0.7) * 0.88).toFixed(3);
+    // peripheral readout
+    meterFill.style.transform = `scaleX(${clamp(life,0,1).toFixed(3)})`;
+    pct.textContent = Math.round(life*100) + "%";
+  });
+
+  /* ── organ chrome ── */
+  const note = document.getElementById("note");
+  const begin = document.getElementById("begin");
+  function setLED(id, val){
+    document.getElementById(id).querySelector(".lvl").textContent =
+      Math.round(clamp(val,0,1)*100).toString().padStart(2,"0");
+  }
+  function say(msg, deny){ note.innerHTML = deny ? `<span class="deny">${msg}</span>` : msg; }
+  function refreshBegin(){
+    const any = active.mic || active.cam || active.tilt;
+    begin.disabled = !any;
+    begin.textContent = any ? "begin" : "grant one sense to begin";
+  }
+
+  /* ╭─ SOUND — amplitude off the analyser. the number, never the audio.
+     │  no MediaRecorder, no buffer, never connected to destination. ─╮ */
+  let micStream=null, micCtx=null;
+  async function toggleMic(btn){
+    if(active.mic){
+      micStream && micStream.getTracks().forEach(t=>t.stop());     // actually sever it
+      micCtx && micCtx.close(); micStream=micCtx=null;
+      active.mic=false; sense.mic=0; btn.classList.remove("live"); setLED("org-mic",0); say(""); refreshBegin(); return;
+    }
+    try{ micStream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+    catch(e){ say("sound denied. the page stays deaf — that was yours to decide.", true); return; }
+    micCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const srcNode = micCtx.createMediaStreamSource(micStream);
+    const an = micCtx.createAnalyser(); an.fftSize=512;
+    srcNode.connect(an);                                           // NOT connected to destination
+    const buf = new Uint8Array(an.frequencyBinCount);
+    active.mic=true; btn.classList.add("live"); say("it can hear the room. a shout will peg it."); refreshBegin();
+    (function read(){
+      if(!active.mic) return;
+      an.getByteTimeDomainData(buf);
+      let peak=0; for(let i=0;i<buf.length;i++){ const x=Math.abs(buf[i]-128)/128; if(x>peak)peak=x; }
+      sense.mic = Math.min(1, peak*2.4);                           // overwrite, never summed
+      setLED("org-mic", sense.mic);
+      requestAnimationFrame(read);
+    })();
+  }
+
+  /* ╭─ MOTION (camera) — read ONLY frame-to-frame pixel change → one float.
+     │  drawn to a 64×48 offscreen canvas, diffed, OVERWRITTEN every frame.
+     │  never shown, never stored, never sent. the webcam light coming on IS the piece. ─╮ */
+  let camStream=null, camVideo=null, camRAF=0;
+  async function toggleCam(btn){
+    if(active.cam){
+      camRAF && cancelAnimationFrame(camRAF);
+      camStream && camStream.getTracks().forEach(t=>t.stop());     // light goes dark
+      camStream=null; camVideo=null;
+      active.cam=false; sense.cam=0; btn.classList.remove("live"); setLED("org-cam",0); say(""); refreshBegin(); return;
+    }
+    try{ camStream = await navigator.mediaDevices.getUserMedia({video:{width:64,height:48,facingMode:"user"}}); }
+    catch(e){ say("motion denied. the lens stays shut — note the red light never came on.", true); return; }
+    camVideo = document.createElement("video");
+    camVideo.srcObject = camStream; camVideo.muted=true; camVideo.playsInline=true;
+    await camVideo.play();
+    const w=64,h=48;
+    const cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+    const ctx=cv.getContext("2d",{willReadFrequently:true});
+    let prev=null;
+    active.cam=true; btn.classList.add("live");
+    say("the red light is on — that is the artwork. it sees that you moved, never how you look."); refreshBegin();
+    (function read(){
+      if(!active.cam) return;
+      ctx.drawImage(camVideo,0,0,w,h);
+      const cur = ctx.getImageData(0,0,w,h).data;
+      if(prev){
+        let diff=0;
+        for(let i=0;i<cur.length;i+=4){
+          diff += Math.abs(cur[i]-prev[i]) + Math.abs(cur[i+1]-prev[i+1]) + Math.abs(cur[i+2]-prev[i+2]);
+        }
+        sense.cam = Math.min(1, diff/(w*h*3*40));                  // one number; the pixels are discarded next line
+        setLED("org-cam", sense.cam);
+      }
+      prev = cur;                                                  // only thing retained: last frame, to diff the next
+      camRAF = requestAnimationFrame(read);
+    })();
+  }
+
+  /* ╭─ TILT / SHAKE — deviceorientation drift + devicemotion shake → one magnitude.
+     │  iOS needs the tapped requestPermission() gate. desktops have no organ; we
+     │  detect the dead sensor within ~1.2s and say so plainly. ─╮ */
+  let orientH=null, motionH=null, lastG=null;
+  function startTilt(btn){
+    // shake: prefer gravity-excluded acceleration; else high-pass the with-gravity reading
+    motionH = (e)=>{
+      const a = e.acceleration;
+      let mag;
+      if(a && (a.x!=null||a.y!=null||a.z!=null)){
+        mag = Math.hypot(a.x||0, a.y||0, a.z||0);
+      }else{
+        const g = e.accelerationIncludingGravity || {};
+        if(lastG){ mag = Math.hypot((g.x||0)-lastG.x, (g.y||0)-lastG.y, (g.z||0)-lastG.z); }
+        else mag = 0;
+        lastG = {x:g.x||0,y:g.y||0,z:g.z||0};
+      }
+      const s = Math.min(1, mag/14);
+      if(s > sense.shake) sense.shake = s;                          // impulse in; engine fades it out
+      setLED("org-tilt", Math.max(sense.shake, leanLevel()));
+    };
+    // a gentle lean also counts as a small, sustained breath — but far weaker than motion
+    let lean = 0;
+    function leanLevel(){ return lean; }
+    orientH = (e)=>{
+      if(e.gamma==null && e.beta==null) return;
+      const lx = clamp((e.gamma||0)/45,-1,1), ly = clamp((e.beta||0)/45,-1,1);
+      lean = Math.min(0.18, Math.hypot(lx,ly)*0.18);               // capped: posing can't keep it alive
+      sense.shake = Math.max(sense.shake, lean*0.3);
+    };
+    window.addEventListener("devicemotion", motionH);
+    window.addEventListener("deviceorientation", orientH);
+    active.tilt=true; btn.classList.add("live");
+    say("it has an inner ear now. shake the device — the room jolts awake."); refreshBegin();
+    // dead-organ probe: no motion/orientation event within 1.2s → no sensor here
+    let got=false;
+    const probe=()=>{got=true};
+    window.addEventListener("devicemotion",probe,{once:true});
+    window.addEventListener("deviceorientation",probe,{once:true});
+    setTimeout(()=>{
+      if(!got){
+        window.removeEventListener("devicemotion", motionH);
+        window.removeEventListener("deviceorientation", orientH);
+        active.tilt=false; btn.classList.remove("live"); btn.setAttribute("disabled","");
+        say("no organ here. this body has no inner ear — desktops are never made to tilt. sound and motion still work.", false);
+        refreshBegin();
+      }
+    },1200);
+  }
+  async function toggleTilt(btn){
+    if(active.tilt){
+      motionH && window.removeEventListener("devicemotion", motionH);
+      orientH && window.removeEventListener("deviceorientation", orientH);
+      active.tilt=false; sense.shake=0; lastG=null;
+      btn.classList.remove("live"); setLED("org-tilt",0); say(""); refreshBegin(); return;
+    }
+    const needGate = typeof DeviceMotionEvent!=="undefined" && typeof DeviceMotionEvent.requestPermission==="function";
+    const needGate2= typeof DeviceOrientationEvent!=="undefined" && typeof DeviceOrientationEvent.requestPermission==="function";
+    try{
+      if(needGate){ const r = await DeviceMotionEvent.requestPermission(); if(r!=="granted"){ say("tilt denied. the page keeps its balance — your call.", true); return; } }
+      if(needGate2){ const r = await DeviceOrientationEvent.requestPermission(); if(r!=="granted"){ say("tilt denied. the page keeps its balance — your call.", true); return; } }
+    }catch(e){ say("tilt unavailable on this device.", true); return; }
+    startTilt(btn);
+  }
+
+  /* wire the organs */
+  document.getElementById("org-mic") .addEventListener("click", e=>toggleMic(e.currentTarget));
+  document.getElementById("org-cam") .addEventListener("click", e=>toggleCam(e.currentTarget));
+  document.getElementById("org-tilt").addEventListener("click", e=>toggleTilt(e.currentTarget));
+
+  /* ── difficulty selector ── */
+  const modeBlurb = document.getElementById("modeBlurb");
+  const modeTag   = document.getElementById("modeTag");
+  document.getElementById("modes").addEventListener("click", e=>{
+    const b = e.target.closest(".mode"); if(!b) return;
+    chosenMode = b.dataset.mode;
+    document.querySelectorAll("#modes .mode").forEach(m=>{
+      const on = m===b; m.classList.toggle("is-on", on);
+      on ? m.setAttribute("aria-pressed","true") : m.removeAttribute("aria-pressed");
+    });
+    modeBlurb.innerHTML = MODES[chosenMode].blurb.replace(/(shout AND move|~15s|gentle draught|flame in a gale|real candle)/, "<b>$1</b>");
+  });
+
+  /* ── begin → cross into the experience, the decay starts ── */
+  const threshold = document.getElementById("threshold");
+  const experience= document.getElementById("experience");
+  const ctl       = document.getElementById("ctl");
+  const vitals    = document.getElementById("vitals");
+  begin.addEventListener("click", ()=>{
+    if(begin.disabled) return;
+    const m = MODES[chosenMode];
+    LifeEngine.configure({ decayPerSec:m.decayPerSec, riseGain:m.riseGain, smooth:m.smooth });
+    Object.assign(dzv, m.dz);                          // rewrite the live deadzones
+    if(modeTag) modeTag.textContent = m.tag;
+    threshold.hidden = true;
+    experience.hidden = false;
+    ctl.hidden = false; vitals.hidden = false;
+    LifeEngine.start();
+    document.getElementById("url").setAttribute("aria-hidden","false");
+  });
+
+  /* ── 3 · FRAME THE WEB — secondary. display-only; the piece never reads the frame. ── */
+  const framer    = document.getElementById("framer");
+  const frameWrap = document.getElementById("frameWrap");
+  const webframe  = document.getElementById("webframe");
+  const frameMsg  = document.getElementById("frameMsg");
+  const frameMsgTxt = document.getElementById("frameMsgTxt");
+  const frameToggle = document.getElementById("frameToggle");
+  const urlInput  = document.getElementById("url");
+  let frameTimer  = 0;
+
+  function showFramer(on){
+    framer.classList.toggle("on", on);
+    frameToggle.setAttribute("aria-pressed", String(on));
+    ctl.hidden = on;                                   // don't let the chip bleed behind the bar
+    if(on) setTimeout(()=>urlInput.focus(), 30);
+  }
+  frameToggle.addEventListener("click", ()=> showFramer(!framer.classList.contains("on")));
+  document.getElementById("frameClose").addEventListener("click", ()=> showFramer(false));
+
+  const frameBar = document.getElementById("frameBar");
+  function revertToCandle(text){
+    clearTimeout(frameTimer);
+    frameWrap.classList.remove("on");
+    frameBar.hidden = true;
+    webframe.removeAttribute("src");
+    living.style.display = "";
+    if(text){ frameMsgTxt.textContent = text; frameMsg.classList.add("on");
+      setTimeout(()=>frameMsg.classList.remove("on"), 4200); }
+  }
+  document.getElementById("frameLeave").addEventListener("click", ()=>revertToCandle(""));
+  function frameSite(){
+    const raw = urlInput.value.trim();
+    if(!raw) return;
+    let u;
+    try{ u = new URL(raw); }catch(_){ frameMsgTxt.textContent="That isn't a web address. Try https://…"; frameMsg.classList.add("on"); setTimeout(()=>frameMsg.classList.remove("on"),3000); return; }
+    if(u.protocol!=="http:" && u.protocol!=="https:"){ frameMsgTxt.textContent="Only http(s) addresses can be framed."; frameMsg.classList.add("on"); setTimeout(()=>frameMsg.classList.remove("on"),3000); return; }
+    const refused = "This site refuses to be framed. Most of the living web does. Keep breathing on ours instead.";
+    showFramer(false);
+    frameMsg.classList.remove("on");
+    living.style.display = "none";
+    frameWrap.classList.add("on");
+    document.getElementById("frameBarHost").textContent = "framing " + u.host;
+    frameBar.hidden = false;
+    let settled=false;
+    webframe.onload = ()=>{
+      if(settled) return;
+      clearTimeout(frameTimer);
+      // most of the living web refuses (X-Frame-Options / CSP frame-ancestors). a blocked
+      // frame still fires onload — on a blank error page that never actually navigated.
+      // tell them apart: a frame that really loaded a cross-origin page throws SecurityError
+      // when we touch its location; a blocked one stays readable at "about:blank".
+      let blocked=false;
+      try{ if(webframe.contentWindow.location.href === "about:blank") blocked=true; }
+      catch(_){ blocked=false; }                       // cross-origin throw = it genuinely loaded
+      settled=true;
+      if(blocked) revertToCandle(refused);             // never leave a broken grey box
+    };
+    webframe.src = u.href;
+    // backup: if onload never fires at all within the window, treat it as a refusal too.
+    clearTimeout(frameTimer);
+    frameTimer = setTimeout(()=>{ if(!settled){ settled=true; revertToCandle(refused); } }, 4200);
+  }
+  document.getElementById("frameGo").addEventListener("click", frameSite);
+  urlInput.addEventListener("keydown", e=>{ if(e.key==="Enter") frameSite(); });
+  // curated picks that actually allow framing (header-checked) — one tap to preview
+  document.getElementById("frameSuggest").addEventListener("click", e=>{
+    const b = e.target.closest(".sg"); if(!b) return;
+    urlInput.value = b.dataset.url; frameSite();
+  });
+
+  /* ── view source — the confession must be checkable ── */
+  document.getElementById("src").addEventListener("click", e=>{
+    e.preventDefault();
+    const tgt = "view-source:" + window.location.href;
+    try{ window.open(tgt, "_blank"); }catch(_){}
+    setTimeout(()=>{
+      // browsers block programmatic view-source: navigation; tell them how, plainly
+      if(!threshold.hidden) say("press ⌘/Ctrl + U, or put 'view-source:' before the address. read the loop — it forgets.", false);
+    }, 120);
+  });
+
+  /* ── tab hidden → drop every live sense. genuinely stopped, never merely paused. ── */
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.hidden){
+      if(active.mic)  toggleMic (document.getElementById("org-mic"));
+      if(active.cam)  toggleCam (document.getElementById("org-cam"));
+      if(active.tilt) toggleTilt(document.getElementById("org-tilt"));
+    }
+  });
+
+  /* keyboard: Enter/Space on Begin is native; ensure focus lands somewhere sane */
+  document.getElementById("org-mic").focus({preventScroll:true});
+})();
+</script>
+</body>
+</html>
