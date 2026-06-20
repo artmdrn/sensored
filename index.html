@@ -349,11 +349,11 @@
   <div id="frameSuggest">
     <span class="sgl">ones that allow it:</span>
     <button class="sg" data-url="https://en.wikipedia.org/wiki/Pale_Blue_Dot">Wikipedia</button>
+    <button class="sg" data-url="https://text.npr.org">NPR</button>
     <button class="sg" data-url="https://archive.org">Internet Archive</button>
+    <button class="sg" data-url="https://weather.com">Weather</button>
     <button class="sg" data-url="https://xkcd.com">xkcd</button>
     <button class="sg" data-url="https://pointerpointer.com">Pointer Pointer</button>
-    <button class="sg" data-url="https://www.gutenberg.org">Project Gutenberg</button>
-    <button class="sg" data-url="https://theuselessweb.com">The Useless Web</button>
   </div>
 </div>
 
@@ -648,6 +648,18 @@
   const experience= document.getElementById("experience");
   const ctl       = document.getElementById("ctl");
   const vitals    = document.getElementById("vitals");
+  /* ── screen wake lock: hold the device awake during the experience so the OS's own
+        auto-dim/sleep never gets mistaken for the piece's fade. (the fade must be ours,
+        not the phone's.) the lock auto-releases when the tab is hidden; we re-take it
+        when it returns. ── */
+  let started = false, wakeLock = null;
+  async function acquireWake(){
+    if(!("wakeLock" in navigator) || document.hidden) return;
+    try{ wakeLock = await navigator.wakeLock.request("screen"); }
+    catch(e){ wakeLock = null; }                       // denied / unsupported — degrade silently
+  }
+  function releaseWake(){ if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; } }
+
   begin.addEventListener("click", ()=>{
     if(begin.disabled) return;
     const m = MODES[chosenMode];
@@ -657,7 +669,9 @@
     threshold.hidden = true;
     experience.hidden = false;
     ctl.hidden = false; vitals.hidden = false;
+    started = true;
     LifeEngine.start();
+    acquireWake();
     document.getElementById("url").setAttribute("aria-hidden","false");
   });
 
@@ -748,6 +762,9 @@
       if(active.mic)  toggleMic (document.getElementById("org-mic"));
       if(active.cam)  toggleCam (document.getElementById("org-cam"));
       if(active.tilt) toggleTilt(document.getElementById("org-tilt"));
+      releaseWake();
+    } else if(started){
+      acquireWake();                                   // wake lock dropped while hidden — retake it
     }
   });
 
